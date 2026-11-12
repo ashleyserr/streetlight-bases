@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your quests · Base Quest</title><link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/">✦ BASE QUEST</a><nav><a href="/" aria-current="page">Home</a><a href="/history">My Reports</a><a class="nav-action" href="/report">+ New report</a></nav></header>
+  <main>
+    <section class="hero"><div><p class="eyebrow">YOUR NEIGHBOURHOOD ADVENTURE</p><h1>Welcome back,<br>{{nickname}}.</h1><p>Every observation adds to your story. Your next quest is ready.</p><a class="button primary" href="/report">Report a Streetlight Base ↗</a></div><div class="hero-avatar" aria-label="Your avatar">{{avatar}}</div></section>
+    <section class="stats" aria-label="Your progress"><div><span>TOTAL POINTS</span><strong>{{points}} <small>XP</small></strong></div><div><span>REPORTS SAVED</span><strong>{{report_count}}</strong></div><div class="level-block"><span>LEVEL {{level}}</span><progress max="50" value="{{level_progress}}">{{level_progress}} / 50</progress><small>{{next_level}} XP to the next level</small></div></section>
+    <section class="section"><div class="section-heading"><h2>Your badge collection</h2><p>One step at a time.</p></div><ul class="badge-grid">{{badge_cards}}</ul></section>
+    <section class="section"><div class="section-heading"><h2>Recent reports</h2><a href="/history">See all reports ↗</a></div><div class="report-grid">{{report_cards}}</div></section>
+    <footer>Student project · Device location marks the reporter's position · No official DOT submission</footer>
+  </main>
+</body>
+</html>

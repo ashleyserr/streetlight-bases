@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New report · Base Quest</title><link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <script src="/static/vendor/leaflet/leaflet.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body data-page="report">
+  <header class="topbar"><a class="brand" href="/">✦ BASE QUEST</a><nav><a href="/">Home</a><a href="/history">My Reports</a></nav></header>
+  <main class="report-main"><p class="eyebrow">YOUR NEXT QUEST · +10 XP</p><h1>One base. One observation.</h1><p class="intro">Take a clear photo, capture your position and tell us what you see.</p>
+    <form id="report-form" data-request-id="{{request_id}}">
+      <div id="edit-panel" class="report-layout"><section class="panel">
+        <p class="step-label">01 / THE PHOTOS</p><h2>Show the whole picture</h2>
+        <p>Show the full streetlight and its base when safely possible, whether it is in good condition or damaged. Keep the base and any broken or missing parts visible.</p><p class="muted small">Stay in a safe public place. Do not touch damaged equipment.</p>
+        <label for="main-photo">Main photo <span class="required">Required</span></label>
+        <input type="file" id="main-photo" accept="image/jpeg,image/png,image/webp" required>
+        <p class="small muted">Take a photo or choose one from your device, depending on your browser. JPEG, PNG or WebP, up to 5 MB each.</p>
+        <div id="main-preview-box" hidden><img id="main-preview" class="photo-preview" alt="Main photo preview"><button type="button" class="button secondary" id="replace-main">Retake / Replace Photo</button></div>
+        <label for="close-photo">Damage close-up <span class="muted">Optional</span></label><input type="file" id="close-photo" accept="image/jpeg,image/png,image/webp">
+        <div id="close-preview-box" hidden><img id="close-preview" class="photo-preview" alt="Damage close-up preview"><button type="button" class="text-button" id="remove-close">Remove close-up</button></div>
+        <hr><p class="step-label">02 / YOUR OBSERVATION</p><label for="condition">Observed condition</label><select id="condition" required><option value="">Choose a condition</option><option>Good</option><option>Fair</option><option>Poor</option></select>
+        <label for="notes">Notes <span class="muted">Optional</span></label><textarea id="notes" maxlength="500" rows="3" placeholder="What do you notice about the base?"></textarea>
+      </section><section class="panel location-panel"><p class="step-label">03 / DEVICE LOCATION</p><h2>Your place on the map</h2>
+        <p id="location-status" role="status">Requesting your location…</p><div id="map" aria-label="Map showing the captured reporter position"></div>
+        <p id="coordinates" class="coordinates">Waiting for a device reading.</p><button class="button secondary" type="button" id="refresh-location">Refresh Location</button>
+        <p class="small muted">The pin shows where you are standing, not a verified base position. There is no manual entry or draggable pin. Refresh if the accuracy circle is too broad.</p>
+        <p class="small muted">Your browser must allow location access. Online maps require internet access. No NYC boundary check is applied in this version.</p>
+        <div class="reward-note"><strong>Every condition earns the same 10 XP.</strong><p>Good observations matter. Damage does not earn extra rewards.</p></div>
+      </section></div>
+      <section id="review-panel" class="panel" hidden><p class="step-label">FINAL CHECK</p><h2>Review your report</h2><div id="review-content"></div><div class="actions"><button type="button" id="back-to-edit" class="button secondary">Back to edit</button><button type="button" id="save-report" class="button primary">Save report +10 XP</button></div></section>
+      <p id="report-error" class="error" role="alert" hidden></p><button id="review-button" class="button primary review-button" type="submit" disabled>Review report ↗</button>
+    </form><footer>Reports stay in this project app and do not reach NYC DOT. Photo instructions guide users; the app does not automatically verify photo contents.</footer>
+  </main>
+</body>
+</html>
