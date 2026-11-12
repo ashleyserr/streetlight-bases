@@ -9,12 +9,13 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 from database import create_profile, get_profile, get_report, list_reports, save_report
+from geocoding import lookup_address, GeocodingError
 from rewards import AVATARS
-from views import escape, home_values, render, report_cards
+from views import escape, home_values, render, report_cards, address_fields
 
 STATIC_FOLDER = Path(__file__).resolve().parent / "static"
 MAX_BODY_BYTES = 15 * 1024 * 1024
-STATIC_FILES = {"style.css": "text/css", "app.js": "text/javascript",
+STATIC_FILES = {"style.css": "text/css", "app.js": "text/javascript", "map-config.js": "text/javascript",
     "vendor/leaflet/leaflet.css": "text/css", "vendor/leaflet/leaflet.js": "text/javascript",
     "vendor/leaflet/images/marker-icon.png": "image/png",
     "vendor/leaflet/images/marker-icon-2x.png": "image/png",
@@ -29,7 +30,7 @@ def make_handler(db_path):
             self.send_header("Content-Length", str(len(content)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Referrer-Policy", "same-origin")
+            self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
             self.send_header("X-Frame-Options", "DENY")
             if cookie:
                 self.send_header("Set-Cookie", cookie)
@@ -91,7 +92,9 @@ def make_handler(db_path):
                 self.respond(render("detail.html", report_id=number, condition=escape(report["condition"]),
                     notes=escape(report["notes"] or "No notes added."), created_at=escape(report["created_at"]),
                     latitude=report["latitude"], longitude=report["longitude"], accuracy=round(report["accuracy"]),
-                    close_photo=close, captured_at=round(report["captured_at"])))
+                    close_photo=close, captured_at=round(report["captured_at"]),
+                    nearby_address=escape(report["nearby_address"] or "No address lookup saved. Coordinates are saved below."),
+                    address_fields=address_fields(report["address_details"]), address_source=escape(report["address_source"] or "No address available")))
             elif re.fullmatch(r"/photo/\d+/(main|close)", path):
                 _, _, number, kind = path.split("/")
                 report = get_report(db_path, profile["id"], int(number))
@@ -104,7 +107,7 @@ def make_handler(db_path):
                 self.send_error(404)
 
         def do_POST(self):
-            if self.path not in ("/api/profile", "/api/report"):
+            if self.path not in ("/api/profile", "/api/report", "/api/address"):
                 self.json_response({"error": "Page not found."}, 404)
                 return
             # Browser posts must come from this app, not another website.
@@ -129,8 +132,13 @@ def make_handler(db_path):
                 if not profile:
                     self.json_response({"error": "Choose your nickname first.", "next": "/welcome"}, 401)
                     return
+                if self.path == "/api/address":
+                    self.json_response(lookup_address(db_path, values))
+                    return
                 number, created = save_report(db_path, profile["id"], values)
                 self.json_response({"next": f"/report/{number}", "created": created})
+            except GeocodingError as error:
+                self.json_response({"error": str(error)}, error.status)
             except (ValueError, UnicodeError) as error:
                 self.json_response({"error": str(error)}, 400)
             except sqlite3.IntegrityError:

@@ -1,0 +1,5 @@
+{
+  "enabled": true,
+  "endpoint": "https://nominatim.openstreetmap.org/reverse",
+  "user_agent": "StreetlightBasesProject/1.0 (https://github.com/ashleyserr/streetlight-bases)"
+}

@@ -9,7 +9,7 @@ from uuid import UUID
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-CONDITIONS = ("Good", "Fair", "Poor")
+CONDITIONS = ("Excellent", "Fair", "Bad condition")
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
 MAX_LOCATION_AGE = 10 * 60
 Image.MAX_IMAGE_PIXELS = 30_000_000
@@ -87,10 +87,12 @@ def validate_report(values):
         request_id = str(UUID(values.get("request_id", "")))
     except (ValueError, TypeError, AttributeError):
         raise ValueError("Reload the report page and try again.") from None
-    condition = text_field(values, "condition", 10)
+    condition = text_field(values, "condition", 20)
     if condition not in CONDITIONS:
-        raise ValueError("Choose Good, Fair or Poor.")
+        raise ValueError("Choose Excellent, Fair or Bad condition.")
     notes = text_field(values, "notes", 500, required=False)
+    if values.get("location_confirmed") is not True:
+        raise ValueError("Confirm your device location before saving the report.")
     location = validate_location(values)
     main_photo = decode_photo(values.get("main_photo"))
     close_photo = decode_photo(values.get("close_photo"), required=False)

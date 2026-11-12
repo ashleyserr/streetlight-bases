@@ -32,9 +32,9 @@ class AppTests(unittest.TestCase):
         self.profile = create_profile(self.db, {"nickname": "Tester", "avatar": "star"})
 
     def report(self, color="blue"):
-        return dict(request_id=str(uuid4()), condition="Good", notes="Fictional test",
+        return dict(request_id=str(uuid4()), condition="Excellent", notes="Fictional test",
                     latitude=40.75, longitude=-73.98, accuracy=12,
-                    captured_at=time.time() * 1000, main_photo=photo(color), close_photo=None)
+                    captured_at=time.time() * 1000, location_confirmed=True, main_photo=photo(color), close_photo=None)
 
     def test_photos_location_and_points_save(self):
         values = self.report()
@@ -82,13 +82,28 @@ class AppTests(unittest.TestCase):
             with self.subTest(field=field, value=value), self.assertRaises(ValueError):
                 validate_location(values)
 
+    def test_location_must_be_confirmed(self):
+        for value in (False, None, "true", 1):
+            values = self.report()
+            values["location_confirmed"] = value
+            with self.assertRaisesRegex(ValueError, "Confirm your device location"):
+                save_report(self.db, self.profile, values)
+
+    def test_new_jersey_location_saves(self):
+        values = self.report()
+        values.update(latitude=40.7357, longitude=-74.1724, accuracy=15)
+        number, _ = save_report(self.db, self.profile, values)
+        row = get_report(self.db, self.profile, number)
+        self.assertEqual((row["latitude"], row["longitude"], row["accuracy"]), (40.7357, -74.1724, 15))
+        self.assertEqual(row["captured_at"], values["captured_at"])
+
     def test_nyc_boundary_check_is_deferred(self):
         values = self.report()
         values.update(latitude=51.5, longitude=-0.12)
         self.assertEqual(validate_location(values)[:2], (51.5, -0.12))
 
     def test_equal_points_for_all_conditions(self):
-        for condition, color in zip(("Good", "Fair", "Poor"), ("red", "blue", "green")):
+        for condition, color in zip(("Excellent", "Fair", "Bad condition"), ("red", "blue", "green")):
             values = self.report(color)
             values["condition"] = condition
             save_report(self.db, self.profile, values)
@@ -102,6 +117,11 @@ class AppTests(unittest.TestCase):
         self.assertEqual(get_rewards(5)["level"], 2)
         self.assertEqual(get_rewards(5)["level_progress"], 0)
         self.assertIn("Base Champion", get_rewards(5)["badges"])
+
+    def test_added_badge_thresholds(self):
+        for threshold, name in ((10, "Neighborhood Scout"), (20, "Streetlight Explorer"), (50, "Community Legend")):
+            self.assertNotIn(name, get_rewards(threshold - 1)["badges"])
+            self.assertIn(name, get_rewards(threshold)["badges"])
 
     def test_same_nickname_has_separate_guest_history(self):
         number, _ = save_report(self.db, self.profile, self.report())
@@ -157,6 +177,7 @@ class AppTests(unittest.TestCase):
             client.request("GET", path, headers={"Cookie": cookie})
             response = client.getresponse()
             self.assertEqual(response.status, 200, path)
+            self.assertEqual(response.getheader("Referrer-Policy"), "strict-origin-when-cross-origin")
             self.assertIn(expected, response.read(), path)
         client.request("GET", f"/photo/{number}/main", headers={"Cookie": f"streetlight_profile={self.profile}"})
         response = client.getresponse()

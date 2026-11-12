@@ -3,6 +3,7 @@ import html
 import re
 from pathlib import Path
 
+from artwork import ICONS, BADGE_ICONS
 from rewards import AVATARS, BADGES, get_rewards
 
 TEMPLATE_FOLDER = Path(__file__).resolve().parent / "templates"
@@ -33,8 +34,20 @@ def report_cards(reports):
 def home_values(profile, reports):
     rewards = get_rewards(len(reports))
     badges = "".join(f'<li class="{"earned" if name in rewards["badges"] else "locked"}">'
-                     f'<span>✦</span><strong>{escape(name)}</strong><small>{threshold} report(s)'
+                     f'<span class="badge-art badge-{index}">{ICONS[BADGE_ICONS[index]]}</span><strong>{escape(name)}</strong><small>{threshold} report(s)'
                      f' · {"Earned" if name in rewards["badges"] else "Locked"}</small></li>'
-                     for threshold, name in BADGES)
+                     for index, (threshold, name) in enumerate(BADGES))
     return dict(nickname=escape(profile["nickname"]), avatar=AVATARS[profile["avatar"]],
-                report_count=len(reports), badge_cards=badges, **rewards)
+                report_count=len(reports), badge_cards=badges,
+                next_badge=next((f"{threshold - len(reports)} more report(s) to {name}" for threshold, name in BADGES if threshold > len(reports)), "All milestone badges unlocked!"), **rewards)
+
+
+def address_fields(serialized):
+    import json
+    if not serialized:
+        return ""
+    values = json.loads(serialized)
+    labels = (("street", "Street"), ("city", "City / town"), ("state", "State"), ("postcode", "ZIP / postal code"))
+    return '<dl class="address-fields">' + "".join(
+        f'<div><dt>{label}</dt><dd>{escape(values.get(key) or "Not available")}</dd></div>'
+        for key, label in labels) + '</dl>'
