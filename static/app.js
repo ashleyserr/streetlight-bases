@@ -59,7 +59,7 @@ function showMap(location) {
   }
   if (!marker) {
     marker = L.marker(point, { draggable: false }).addTo(map).bindPopup("Your captured device position");
-    accuracyCircle = L.circle(point, { radius: location.accuracy, color: "#6756d6" }).addTo(map);
+    accuracyCircle = L.circle(point, { radius: location.accuracy, color: "#17685b" }).addTo(map);
   } else {
     marker.setLatLng(point);
     accuracyCircle.setLatLng(point).setRadius(location.accuracy);
@@ -78,6 +78,7 @@ if (page === "report") {
   const coordinates = document.querySelector("#coordinates");
   const photos = { main: null, close: null };
   const versions = { main: 0, close: 0 };
+  const pendingPhotos = new Set();
   const confirmLocation = document.querySelector("#confirm-location");
 
   const confirmation = document.querySelector("#location-confirmation");
@@ -97,39 +98,48 @@ if (page === "report") {
   let saving = false;
 
   function updateReady() {
-    reviewButton.disabled = !photos.main || !location || !locationConfirmed || locating || addressLoading || saving;
+    reviewButton.disabled = !photos.main || pendingPhotos.size > 0 || !location || !locationConfirmed || locating || addressLoading || saving;
     confirmLocation.disabled = !location || locating || addressLoading || locationConfirmed || saving;
   }
 
-  function connectPhoto(kind) {
-    const input = document.querySelector(`#${kind}-photo`);
-    input.addEventListener("change", () => {
+  function storeCameraPhoto(kind, file) {
       const version = ++versions[kind];
-      const file = input.files[0];
       photos[kind] = null;
       document.querySelector(`#${kind}-preview-box`).hidden = true;
       updateReady();
       showError(errorBox, "");
       if (!file) return;
       if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > MAX_PHOTO_SIZE) {
-        input.value = "";
-        showError(errorBox, "Choose a JPEG, PNG or WebP photo no larger than 5 MB.");
+        showError(errorBox, "This photo is too large. Retake it at a lower resolution (maximum 5 MB).");
         return;
       }
+      pendingPhotos.add(kind);
+      updateReady();
       const reader = new FileReader();
       reader.onload = () => {
         if (version !== versions[kind]) return;
+        pendingPhotos.delete(kind);
         photos[kind] = reader.result;
         document.querySelector(`#${kind}-preview`).src = reader.result;
         document.querySelector(`#${kind}-preview-box`).hidden = false;
         updateReady();
       };
-      reader.onerror = () => showError(errorBox, "The photo could not be read. Please choose it again.");
+      reader.onerror = () => {
+        if (version !== versions[kind]) return;
+        pendingPhotos.delete(kind);
+        updateReady();
+        showError(errorBox, "The photo could not be read. Please retake it.");
+      };
       reader.readAsDataURL(file);
-    });
   }
-  connectPhoto("main");
-  connectPhoto("close");
+
+  const guideButton = document.querySelector("#toggle-condition-guide");
+  const conditionGuide = document.querySelector("#condition-guide");
+  guideButton.addEventListener("click", () => {
+    conditionGuide.hidden = !conditionGuide.hidden;
+    guideButton.setAttribute("aria-expanded", String(!conditionGuide.hidden));
+    guideButton.textContent = conditionGuide.hidden ? "View condition photos" : "Hide condition photos";
+  });
 
   // A camera photo becomes an ordinary File and uses the existing preview checks.
   const cameraPanel = document.querySelector("#camera-panel");
@@ -137,8 +147,7 @@ if (page === "report") {
   const cameraError = document.querySelector("#camera-error");
   const takePhoto = document.querySelector("#take-photo");
   const openCamera = document.querySelector("#open-camera");
-  const deviceCamera = document.querySelector("#device-camera");
-  const cameraFile = document.querySelector("#camera-file");
+  const cameraTarget = document.querySelector("#camera-target");
   const shotPanel = document.querySelector("#camera-choices");
   const shotList = document.querySelector("#shot-list");
   const selectedShot = document.querySelector("#selected-shot");
@@ -149,6 +158,7 @@ if (page === "report") {
 
   function showShots() {
     shotPanel.hidden = shots.length === 0;
+    cameraTarget.disabled = shots.length > 0 || Boolean(cameraStream);
     shotList.replaceChildren();
     if (!shots.length) {
       selectedShot.removeAttribute("src");
@@ -172,7 +182,8 @@ if (page === "report") {
       });
       shotList.append(button);
     });
-    document.querySelector("#shot-status").textContent = `Photo ${selectedIndex + 1} selected · ${shots.length} of ${MAX_SHOTS} shots`;
+    const purpose = cameraTarget.value === "close" ? "damage close-up" : "main photo";
+    document.querySelector("#shot-status").textContent = `For ${purpose}: photo ${selectedIndex + 1} selected · ${shots.length} of ${MAX_SHOTS} shots`;
     anotherShot.disabled = shots.length >= MAX_SHOTS;
   }
 
@@ -201,7 +212,6 @@ if (page === "report") {
 
   const cameraFacing = document.querySelector("#camera-facing");
   cameraFacing.addEventListener("change", () => {
-    cameraFile.setAttribute("capture", cameraFacing.value);
     if (!cameraPanel.hidden) startCamera();
   });
   let cameraStream = null;
@@ -215,14 +225,7 @@ if (page === "report") {
     cameraPanel.hidden = true;
     takePhoto.disabled = true;
     openCamera.disabled = false;
-  }
-
-  function useCameraPhoto(file) {
-    const transfer = new DataTransfer();
-    transfer.items.add(file);
-    const input = document.querySelector("#main-photo");
-    input.files = transfer.files;
-    input.dispatchEvent(new Event("change"));
+    cameraTarget.disabled = shots.length > 0;
   }
 
   async function startCamera() {
@@ -233,13 +236,12 @@ if (page === "report") {
       return;
     }
     showError(cameraError, "");
-    deviceCamera.hidden = true;
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-      showError(cameraError, "Camera preview is unavailable. Try Device Camera on a phone, or choose a file below. Camera preview requires HTTPS or localhost.");
-      deviceCamera.hidden = false;
+      showError(cameraError, "Camera access requires HTTPS or localhost. Open the secure app link in Safari or Chrome on a device with a camera.");
       return;
     }
     openCamera.disabled = true;
+    cameraTarget.disabled = true;
     cameraPanel.hidden = false;
     document.querySelector("#camera-status").textContent = "Starting camera… Allow access in your browser.";
     try {
@@ -264,10 +266,9 @@ if (page === "report") {
       if (version !== cameraVersion) return;
       stopCamera();
       const message = error.name === "NotAllowedError"
-        ? "Camera permission was denied. Allow it in browser settings, or choose an existing photo below."
-        : "Your camera could not open. Close other apps using it, try Device Camera on a phone, or choose a file below.";
+        ? "Camera permission was denied. Allow camera access in browser settings, then try again."
+        : "Your camera could not open. Close other apps using it, check your device camera and try again.";
       showError(cameraError, message);
-      deviceCamera.hidden = false;
     }
   }
   openCamera.addEventListener("click", startCamera);
@@ -298,17 +299,13 @@ if (page === "report") {
   });
 
   document.querySelector("#close-camera").addEventListener("click", stopCamera);
-  deviceCamera.addEventListener("click", () => cameraFile.click());
-  cameraFile.addEventListener("change", () => {
-    if (cameraFile.files[0]) addShot(cameraFile.files[0]);
-    cameraFile.value = "";
-  });
   document.querySelector("#use-shot").addEventListener("click", () => {
     if (!shots[selectedIndex]) return;
-    useCameraPhoto(shots[selectedIndex].file);
+    const kind = cameraTarget.value;
+    storeCameraPhoto(kind, shots[selectedIndex].file);
     stopCamera();
     clearShots();
-    document.querySelector("#replace-main").focus();
+    document.querySelector(kind === "main" ? "#replace-main" : "#capture-close").focus();
   });
   anotherShot.addEventListener("click", () => openCamera.click());
   document.querySelector("#retake-shot").addEventListener("click", () => {
@@ -327,12 +324,25 @@ if (page === "report") {
     openCamera.focus();
   });
   window.addEventListener("pagehide", () => { stopCamera(); clearShots(); });
-  document.querySelector("#replace-main").addEventListener("click", () => { document.querySelector("#open-camera").scrollIntoView({ block: "center" }); document.querySelector("#open-camera").focus(); });
+  function captureFor(kind) {
+    if (shots.length) {
+      showError(cameraError, "Use or discard your current camera shots before switching photo type.");
+      shotPanel.scrollIntoView({ block: "center" });
+      return;
+    }
+    stopCamera();
+    cameraTarget.value = kind;
+    openCamera.scrollIntoView({ block: "center" });
+    startCamera();
+  }
+  document.querySelector("#replace-main").addEventListener("click", () => captureFor("main"));
+  document.querySelector("#capture-close").addEventListener("click", () => captureFor("close"));
   document.querySelector("#remove-close").addEventListener("click", () => {
     versions.close++;
+    pendingPhotos.delete("close");
     photos.close = null;
-    document.querySelector("#close-photo").value = "";
     document.querySelector("#close-preview-box").hidden = true;
+    updateReady();
   });
 
   // Capture one device reading; confirmation never edits the coordinates.
@@ -417,9 +427,10 @@ if (page === "report") {
       renderAddress();
     }
     locationConfirmed = true;
+    addressStatus.textContent = addressResult ? "Address confirmed for this report." : "No address available. Device position confirmed.";
     confirmLocation.disabled = true;
     confirmLocation.textContent = "Location Confirmed ✓";
-    confirmation.textContent = "Confirmed. Your address, device position and capture time will appear in Review and will be saved with the report. Refresh if you move.";
+    confirmation.textContent = "Confirmed for review. Refresh your position if you move.";
     confirmation.classList.add("confirmed");
     showError(errorBox, "");
     updateReady();

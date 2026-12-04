@@ -9,17 +9,19 @@
 </head>
 <body data-page="report">
   <header class="topbar"><a class="brand" href="/">✦ BASE QUEST</a><nav><a href="/">Home</a><a href="/history">My Reports</a></nav></header>
-  <main class="report-main"><p class="eyebrow">YOUR NEXT QUEST · +10 XP</p><h1>One base. One observation.</h1><p class="intro">Take a clear photo, capture your position and tell us what you see.</p>
+  <main class="report-main"><p class="eyebrow">YOUR NEXT QUEST · +10 XP</p><h1>One base. One observation.</h1><p class="intro">Photo. Location. Observation.</p>
     <form id="report-form" data-request-id="{{request_id}}">
       <div id="edit-panel" class="report-layout report-flow"><section class="panel">
         <p class="step-label">01 / THE PHOTOS</p><h2>Show the whole picture</h2>
-        <p>Show the full streetlight and its base when safely possible, whether it is in good condition or damaged. Keep the base and any broken or missing parts visible.</p><p class="muted small">Stay in a safe public place. Do not touch damaged equipment.</p>
+        <p>Show the full streetlight and base when safe. Keep damage visible.</p><p class="muted small">Stay in a safe public place. Do not touch damaged equipment.</p>
         <h3>Main photo <span class="required">Required</span></h3>
+        <label for="camera-target">Photo type</label>
+        <select id="camera-target"><option value="main">Main streetlight photo</option><option value="close">Damage close-up (optional)</option></select>
         <label for="camera-facing">Choose camera</label>
         <select id="camera-facing"><option value="environment">Back camera · streetlight photo</option><option value="user">Front camera · selfie camera</option></select>
-        <p class="small muted">You can switch cameras while the preview is open. Some devices have only one camera.</p>
+        <p class="small muted">Switch cameras in preview, if your device supports it.</p>
         <button type="button" class="button primary" id="open-camera">Open Camera</button>
-        <p class="small muted">Allow camera access, take a picture, then check the preview. Take a few shots and choose one to use. The camera stops after each shot or when you cancel.</p>
+        <p class="small muted">Take a photo, then keep it or try again.</p>
         <section id="camera-panel" hidden aria-label="Camera preview">
           <video id="camera-video" autoplay muted playsinline></video>
           <p id="camera-status" role="status">Starting camera…</p>
@@ -27,7 +29,7 @@
         </section>
         <section id="camera-choices" hidden aria-label="Choose your camera photo">
           <h3>Choose your best photo</h3>
-          <p class="small muted">Keep up to 6 shots while choosing. Select a thumbnail, then use one photo for this report. Unused shots are not uploaded.</p>
+          <p class="small muted">Choose one of up to 6 shots. Unused shots are not uploaded.</p>
           <img id="selected-shot" class="photo-preview" alt="Selected camera photo">
           <div id="shot-list" class="shot-list" role="group" aria-label="Camera shots"></div>
           <p id="shot-status" role="status"></p>
@@ -39,42 +41,50 @@
           </div>
         </section>
         <p id="camera-error" class="error" role="alert" hidden></p>
-        <button type="button" class="button secondary" id="device-camera" hidden>Try Device Camera</button>
-        <input type="file" id="camera-file" accept="image/*" capture="environment" hidden>
-        <label for="main-photo">Or choose an existing photo</label>
-        <input type="file" id="main-photo" accept="image/jpeg,image/png,image/webp">
-        <p class="small muted">Camera pictures and selected files use the same preview below. JPEG, PNG or WebP, up to 5 MB each.</p>
-        <div id="main-preview-box" hidden><img id="main-preview" class="photo-preview" alt="Main photo preview"><button type="button" class="button secondary" id="replace-main">Change Photo Options</button></div>
-        <label for="close-photo">Damage close-up <span class="muted">Optional</span></label><p class="small muted">A closer photo can show cracks, rust, loose parts or missing covers that are hard to see in the full photo. Skip this if there is no damage or you cannot take it safely.</p><input type="file" id="close-photo" accept="image/jpeg,image/png,image/webp">
+        <p class="small muted">Use the camera to take a new photo. Maximum 5 MB per photo.</p>
+        <div id="main-preview-box" hidden><h3>Selected main photo</h3><img id="main-preview" class="photo-preview" alt="Main photo preview"><button type="button" class="button secondary" id="replace-main">Retake main photo</button></div>
+        <h3>Damage close-up <span class="muted">Optional</span></h3><p class="small muted">Show rust, cracks or missing parts. Skip if unsafe or unnecessary.</p><button type="button" class="button secondary" id="capture-close">Take a close-up</button>
         <div id="close-preview-box" hidden><img id="close-preview" class="photo-preview" alt="Damage close-up preview"><button type="button" class="text-button" id="remove-close">Remove close-up</button></div>
       </section><section class="panel location-panel"><p class="step-label">02 / DEVICE LOCATION</p><h2>Your place on the map</h2>
-        <p>Stand safely near the streetlight. Allow location access so your device can place you on the map automatically.</p>
+        <p>Stand safely near the base. Allow location, then check the map.</p>
         <p id="location-status" class="location-message" role="status">Requesting your location…</p>
         <div class="location-map-wrap"><div id="map" aria-label="Map showing the captured reporter position"></div><p id="map-waiting" class="map-waiting">Your position will appear here after your device provides a location.</p></div>
         <p id="coordinates" class="coordinates">Waiting for a device reading.</p>
         <div class="actions location-actions"><button class="button primary" type="button" id="confirm-location" disabled>Confirm Your Location</button><button class="text-button" type="button" id="refresh-location">Refresh device position</button></div>
         <section class="address-panel" aria-label="Nearby address">
-          <h3>Street, city and ZIP code</h3>
-          <p class="small muted">When you open this report or refresh your position, its nearby address is looked up once using OpenStreetMap's Nominatim service. Do not use this for a private or confidential location.</p>
+          <h3>Nearby address</h3>
+          <p class="small muted">Coordinates go to OpenStreetMap’s Nominatim service to find a nearby address. Avoid private or confidential locations.</p>
           <button class="text-button" type="button" id="find-address" hidden>Retry address lookup</button>
           <p id="address-status" role="status">Capture your device position first.</p>
           <div id="address-result" hidden><p id="address-label" class="address-label"></p><dl id="address-fields" class="address-fields"></dl><p id="address-origin" class="small muted"></p></div>
           <button class="text-button" type="button" id="edit-address" disabled>Edit address</button>
           <div id="address-editor" class="address-editor" hidden>
-            <p class="small muted">Correct the address text below, then press Confirm Your Location. This does not move the map pin or change the device coordinates. Leave state or postal code blank if not applicable.</p>
+            <p class="small muted">Edit the address, then confirm. This does not move your captured position.</p>
             <label for="edit-street">Street address</label><input id="edit-street" maxlength="250" autocomplete="address-line1">
             <label for="edit-city">City / town</label><input id="edit-city" maxlength="150" autocomplete="address-level2">
             <label for="edit-state">State / region</label><input id="edit-state" maxlength="150" autocomplete="address-level1">
             <label for="edit-postcode">ZIP / postal code</label><input id="edit-postcode" maxlength="40" autocomplete="postal-code">
           </div>
-          <p class="small muted">Nearby address, not a verified streetlight address. Some fields may be unavailable. You can save confirmed coordinates even if address lookup fails.</p>
+          <p class="small muted">Check the estimated address. If lookup fails, confirmed coordinates can still be saved.</p>
           <p class="small muted">Address data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://operations.osmfoundation.org/policies/nominatim/" target="_blank" rel="noopener">Nominatim usage policy</a>. No usage charge; limited community service.</p>
         </section>
         <p id="location-confirmation" class="location-confirmation" role="status">Location has not been confirmed yet.</p>
-        <p class="small muted">The pin shows where you are standing, not a verified base position. Device coordinates cannot be typed or dragged. Address text can be corrected separately. The circle shows the device's estimated precision; a smaller circle means a more precise reading.</p>
-        <p class="small muted">Testing works in New York City and New Jersey, with no area restriction. Online map backgrounds need internet access. Location is a device estimate, not an exact or verified streetlight position. Confirm it near the base; it will be saved when you save the report.</p>
-        <div class="reward-note"><strong>Every condition earns the same 10 XP.</strong><p>Good observations matter. Damage does not earn extra rewards.</p></div>
-      </section><section class="panel observation-panel"><p class="step-label">03 / YOUR OBSERVATION</p><h2>What condition do you see?</h2><fieldset class="condition-options"><legend>Observed condition</legend>
+        <p class="small muted">The pin marks your device position. A smaller circle means better estimated precision.</p>
+        <p class="small muted">Works beyond NYC too. Maps need internet. Confirm near the base before saving.</p>
+        <div class="reward-note"><strong>Every condition earns the same 10 XP.</strong><p>No extra points for damage.</p></div>
+      </section><section class="panel observation-panel"><p class="step-label">03 / YOUR OBSERVATION</p>
+        <div class="observation-heading"><h2>What condition do you see?</h2><button type="button" class="button secondary" id="toggle-condition-guide" aria-expanded="false" aria-controls="condition-guide">View condition photos</button></div>
+        <section id="condition-guide" class="condition-guide" aria-labelledby="condition-guide-title" hidden>
+          <h3 id="condition-guide-title">Compare the base corners</h3>
+          <p class="small muted">Examples from the supplied May 2020 inspection reference. These project labels help you compare photos; they are not official inspection decisions.</p>
+          <div class="condition-guide-grid">
+            <article class="condition-example excellent-example"><h3>Excellent / good</h3><p class="reference-rating">Reference Rating 3</p><a href="/static/condition-guide/excellent.jpg" target="_blank" rel="noopener" aria-label="Open larger Excellent condition example"><img src="/static/condition-guide/excellent.jpg" alt="Reference Rating 3 streetlight base, with all corners described as looking good" loading="lazy"></a><p>All corners look good in the reference.</p><span class="small muted">Tap the photo to enlarge</span></article>
+            <article class="condition-example fair-example"><h3>Fair</h3><p class="reference-rating">Reference Rating 2</p><a href="/static/condition-guide/fair.jpg" target="_blank" rel="noopener" aria-label="Open larger Fair condition example"><img src="/static/condition-guide/fair.jpg" alt="Reference Rating 2 streetlight base illustrating corrosion at one corner" loading="lazy"></a><p>One corroded corner in the reference.</p><span class="small muted">Tap the photo to enlarge</span></article>
+            <article class="condition-example bad-example"><h3>Bad condition</h3><p class="reference-rating">Reference Rating 1</p><a href="/static/condition-guide/bad.jpg" target="_blank" rel="noopener" aria-label="Open larger Bad condition example"><img src="/static/condition-guide/bad.jpg" alt="Reference Rating 1 streetlight base showing severe corrosion around its bottom corners" loading="lazy"></a><p>Two or more corroded corners in the reference.</p><span class="small muted">Tap the photo to enlarge</span></article>
+          </div>
+          <p class="small muted guide-credit">Source: Corroded Bases Photos, May 2020, provided for this project by the instructor. Look from a safe position. Do not touch damaged equipment.</p>
+        </section>
+        <fieldset class="condition-options"><legend>Observed condition</legend>
           <label><input type="radio" name="condition" value="Excellent" required><span>Excellent</span></label>
           <label><input type="radio" name="condition" value="Fair" required><span>Fair</span></label>
           <label><input type="radio" name="condition" value="Bad condition" required><span>Bad condition</span></label>
@@ -83,7 +93,7 @@
 </section></div>
       <section id="review-panel" class="panel" hidden><p class="step-label">FINAL CHECK</p><h2>Review your report</h2><div id="review-content"></div><p class="small muted">Nearby address data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Address estimates may be incomplete.</p><div class="actions"><button type="button" id="back-to-edit" class="button secondary">Back to edit</button><button type="button" id="save-report" class="button primary">Save report +10 XP</button></div></section>
       <p id="report-error" class="error" role="alert" hidden></p><button id="review-button" class="button primary review-button" type="submit" disabled>Review report ↗</button>
-    </form><footer>Reports stay in this project app and do not reach NYC DOT. Photo instructions guide users; the app does not automatically verify photo contents.</footer>
+    </form><footer>Project reports stay here, not with NYC DOT. Photos are not automatically assessed.</footer>
   </main>
 </body>
 </html>

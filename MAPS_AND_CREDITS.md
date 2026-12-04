@@ -25,7 +25,9 @@ Review that provider's terms before using it. The current OSM tile endpoint does
 not require an API key; no paid mapping SDK or billing account is configured.
 Production hosting, scale and privacy require a deployment review.
 
-The interface uses system fonts, CSS shapes, and original SVG drawings in artwork.py.
+The Mint City interface uses system fonts, CSS shapes, and original SVG drawings
+in artwork.py. Beam, Bolt, Beacon and Scout are locally drawn streetlight robots.
+Their stored avatar keys stay unchanged so existing guest profiles still work.
 No paid font, stock artwork or purchased theme is bundled. Keep third-party notices
 separate from the project's own ownership/license decision. The Base Quest name
 has not undergone trademark clearance.
@@ -34,8 +36,19 @@ Legacy index.html and upload.php are preserved from the team repository. upload.
 closely matches the W3Schools upload tutorial; confirm reuse terms with the team
 before a commercial handoff. These files are not used by the Python server.
 
-Nearby-address lookup now also uses Nominatim on user request. Its OSM-derived
+Nearby-address lookup uses Nominatim once after a device reading and on an explicit refresh. Its OSM-derived
 results are saved with reports under the applicable ODbL terms. See
 ADDRESS_LOOKUP.md for attribution, caching, app-wide limits, provider changes
 and privacy. certifi supplies certificates under MPL-2.0 and is installed
 separately by requirements.txt.
+
+
+Condition reference photos
+The three JPG files in static/condition-guide come from page 1 of the supplied
+Corroded Bases Photos May 2020 reference. The Fair and Excellent files restore
+the clockwise rotation used by the PDF page, with no generated image content.
+The project uses Rating 3 as the Excellent/good example, Rating 2 as Fair and
+Rating 1 as Bad condition. These are guide labels, not an official inspection
+result or a claim that the 2020 instructions remain current. Source credit is
+visible in the expanded guide. The supplied photos are separate from the app's
+original artwork and have no open-content license stated in the supplied PDF.

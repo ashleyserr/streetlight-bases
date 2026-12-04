@@ -1,10 +1,10 @@
 """Simple game rules. Every condition earns the same points."""
-from artwork import ICONS
+from artwork import ROBOTS
 
 POINTS_PER_REPORT = 10
 BADGES = ((1, "First Report"), (3, "Community Helper"), (5, "Base Champion"),
           (10, "Neighborhood Scout"), (20, "Streetlight Explorer"), (50, "Community Legend"))
-AVATARS = {name: ICONS[name] for name in ("sun", "leaf", "star", "compass")}
+AVATARS = ROBOTS
 
 
 def get_rewards(report_count):

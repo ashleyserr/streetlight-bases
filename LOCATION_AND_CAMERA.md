@@ -4,14 +4,17 @@
 
 1. Photos: choose Back or Front camera, open the preview, take shots and select
    Use This Photo. A device may have only one camera; the browser chooses the
-   closest supported camera. Switching stops the previous stream. File upload
-   remains available.
+   closest supported camera. Switching stops the previous stream. Existing-photo
+   file pickers are removed. Choose Main streetlight photo or Damage close-up
+   before capturing; both use the camera. HTTPS or localhost is required.
 2. Device location: the page automatically requests a fresh device position.
    Allow permission, check the map marker and accuracy circle, then press
    Confirm Your Location. The nearby address fills automatically. Edit address
    corrects text only, without changing captured coordinates. Refresh device position requests a new position and clears
    the previous confirmation and marker.
-3. Observation: select a condition, add optional notes and review the report.
+3. Observation: View condition photos opens a three-photo reference guide.
+   Select a condition yourself, add optional notes and review the report.
+   Opening the guide never chooses a condition for you.
 4. Save: the server checks that a location was confirmed and that the reading
    is recent. Coordinates, accuracy and capture time are saved with the photos
    in SQLite and displayed again when the report is opened.

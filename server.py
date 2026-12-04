@@ -1,5 +1,6 @@
 """Browser routes: pages, private photos, profile creation and report saving."""
 import json
+import os
 import re
 import sqlite3
 from http.cookies import SimpleCookie
@@ -11,6 +12,7 @@ from uuid import uuid4
 from database import create_profile, get_profile, get_report, list_reports, save_report
 from geocoding import lookup_address, GeocodingError
 from rewards import AVATARS
+from artwork import AVATAR_NAMES
 from views import escape, home_values, render, report_cards, address_fields
 
 STATIC_FOLDER = Path(__file__).resolve().parent / "static"
@@ -19,10 +21,19 @@ STATIC_FILES = {"style.css": "text/css", "app.js": "text/javascript", "map-confi
     "vendor/leaflet/leaflet.css": "text/css", "vendor/leaflet/leaflet.js": "text/javascript",
     "vendor/leaflet/images/marker-icon.png": "image/png",
     "vendor/leaflet/images/marker-icon-2x.png": "image/png",
-    "vendor/leaflet/images/marker-shadow.png": "image/png"}
+    "vendor/leaflet/images/marker-shadow.png": "image/png",
+    "condition-guide/excellent.jpg": "image/jpeg",
+    "condition-guide/fair.jpg": "image/jpeg",
+    "condition-guide/bad.jpg": "image/jpeg"}
 
 
 def make_handler(db_path):
+    public_origin = os.environ.get("STREETLIGHT_PUBLIC_ORIGIN", "").strip()
+    if public_origin:
+        parsed = urlsplit(public_origin)
+        if (parsed.scheme != "https" or not parsed.netloc or parsed.path
+                or parsed.query or parsed.fragment or parsed.username or parsed.password):
+            raise ValueError("STREETLIGHT_PUBLIC_ORIGIN must be one HTTPS origin without a path.")
     class Handler(BaseHTTPRequestHandler):
         def respond(self, content, status=200, content_type="text/html; charset=utf-8", cookie=None):
             self.send_response(status)
@@ -67,7 +78,7 @@ def make_handler(db_path):
                     return
                 choices = "".join(f'<label class="avatar-choice"><input type="radio" name="avatar" '
                                   f'value="{key}" {"checked" if key == "sun" else ""}>'
-                                  f'<span>{icon}</span><small>{key.title()}</small></label>'
+                                  f'<span>{icon}</span><small>{AVATAR_NAMES[key]}</small></label>'
                                   for key, icon in AVATARS.items())
                 self.respond(render("welcome.html", avatar_choices=choices))
                 return
@@ -111,7 +122,11 @@ def make_handler(db_path):
                 self.json_response({"error": "Page not found."}, 404)
                 return
             # Browser posts must come from this app, not another website.
-            if self.headers.get("Origin") != f"http://{self.headers.get('Host')}":
+            origin = self.headers.get("Origin")
+            local_origins = {f"http://127.0.0.1:{self.server.server_port}",
+                             f"http://localhost:{self.server.server_port}"}
+            allowed_origins = local_origins | ({public_origin} if public_origin else set())
+            if origin not in allowed_origins:
                 self.json_response({"error": "Open this app directly and try again."}, 403)
                 return
             try:
@@ -126,6 +141,8 @@ def make_handler(db_path):
                 if self.path == "/api/profile":
                     profile_id = create_profile(db_path, values)
                     cookie = f"streetlight_profile={profile_id}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000"
+                    if public_origin and origin == public_origin:
+                        cookie += "; Secure"
                     self.json_response({"next": "/"}, cookie=cookie)
                     return
                 profile = self.profile()
