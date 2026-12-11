@@ -6,7 +6,7 @@ A streetlight-base reporting app with camera photos, device location, condition 
 
 You need Python 3 installed. If it is missing, download it from [python.org](https://www.python.org/downloads/). VS Code is optional; the steps below use Mac Terminal.
 
-1. Open the repository on GitHub and select the **chhiring-app-update** branch.
+1. Open the repository on GitHub and select the **main** branch.
 2. Click **Code → Download ZIP**, then unzip the download.
 3. Find the extracted folder containing `streetlight.py` and `requirements.txt`.
 4. Open **Terminal** on your Mac.
